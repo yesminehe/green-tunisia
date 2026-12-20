@@ -136,6 +136,41 @@ const utilisateurSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+
+  // Affiliation bénévole (indépendant ou association)
+  affiliation: {
+    type: String,
+    enum: ['independent', 'association'],
+    default: 'independent'
+  },
+  associationName: {
+    type: String,
+    default: ''
+  },
+
+  // Vérification d'email (requise en production)
+  emailVerified: {
+    type: Boolean,
+    default: false
+  },
+  emailVerificationToken: {
+    type: String,
+    select: false
+  },
+  emailVerificationExpires: {
+    type: Date,
+    select: false
+  },
+
+  // Réinitialisation de mot de passe
+  resetPasswordToken: {
+    type: String,
+    select: false
+  },
+  resetPasswordExpires: {
+    type: Date,
+    select: false
+  },
   
   // Date de création
   createdAt: {
