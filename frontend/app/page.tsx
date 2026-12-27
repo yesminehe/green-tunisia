@@ -1,20 +1,21 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import MissionSection from "@/components/MissionSection";
-import FutureGenerationsSection from "@/components/FutureGenerationsSection";
-import TunisiaAlKhadraSection from "@/components/TunisiaAlKhadraSection";
-import InteractiveTunisiaMapSection from "@/components/InteractiveTunisiaMapSection";
-import StorySection from "@/components/StorySection";
-import FAQSection from "@/components/FAQSection";
 import BlogInitiativesSection from "@/components/BlogInitiativesSection";
-import PartnersSection from "@/components/PartnersSection";
+import FAQSection from "@/components/FAQSection";
 import Footer from "@/components/Footer";
+import FutureGenerationsSection from "@/components/FutureGenerationsSection";
+import InteractiveTunisiaMapSection from "@/components/InteractiveTunisiaMapSection";
+import MissionSection from "@/components/MissionSection";
+import Navbar from "@/components/Navbar";
+import PartnersSection from "@/components/PartnersSection";
+import ScrollNatureOrchestrator from "@/components/ScrollNatureOrchestrator";
+import StorySection from "@/components/StorySection";
+import TunisiaAlKhadraSection from "@/components/TunisiaAlKhadraSection";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 export default function Home() {
   const pageRef = useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export default function Home() {
         gsap.fromTo(
           heroRef.current,
           { opacity: 0.7 },
-          { opacity: 1, duration: 1.3, ease: "power2.out" }
+          { opacity: 1, duration: 1.3, ease: "power2.out" },
         );
       }
 
@@ -61,7 +62,7 @@ export default function Home() {
         openTl.fromTo(
           flagRef.current,
           { scale: 0.55, opacity: 0, x: -35 },
-          { scale: 1, opacity: 1, x: 0, duration: 0.9, ease: "back.out(2.2)" }
+          { scale: 1, opacity: 1, x: 0, duration: 0.9, ease: "back.out(2.2)" },
         );
       }
 
@@ -70,8 +71,14 @@ export default function Home() {
         openTl.fromTo(
           heroTitleRef.current.children,
           { y: 48, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.14, duration: 0.95, ease: "power4.out" },
-          "-=0.6"
+          {
+            y: 0,
+            opacity: 1,
+            stagger: 0.14,
+            duration: 0.95,
+            ease: "power4.out",
+          },
+          "-=0.6",
         );
       }
 
@@ -81,7 +88,7 @@ export default function Home() {
           descRef.current,
           { y: 28, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.8, ease: "power2.out" },
-          "-=0.5"
+          "-=0.5",
         );
       }
 
@@ -91,7 +98,7 @@ export default function Home() {
           ctaRef.current,
           { scale: 0.8, opacity: 0 },
           { scale: 1, opacity: 1, duration: 0.75, ease: "back.out(2.4)" },
-          "-=0.4"
+          "-=0.4",
         );
       }
 
@@ -137,6 +144,7 @@ export default function Home() {
         ref={progressBarRef}
         className="fixed top-0 left-0 right-0 h-[3.5px] bg-gradient-to-r from-emerald-600 via-teal-500 to-[#c8e653] z-50 origin-left scale-x-0 pointer-events-none shadow-xs"
       />
+      <ScrollNatureOrchestrator />
 
       {/* Unified Ambient Light Orbs that drift fluidly across the entire page */}
       <div className="fixed top-1/4 -left-48 w-[600px] h-[600px] bg-emerald-200/20 rounded-full blur-[160px] pointer-events-none -z-0" />
@@ -153,6 +161,12 @@ export default function Home() {
       >
         {/* Top Navbar integrated at top of hero */}
         <Navbar />
+
+        {/* Seamless Bottom Gradient Blend into Mission Section */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-32 sm:h-44 bg-gradient-to-b from-transparent via-[#f4faf4]/70 to-[#f4faf4] pointer-events-none z-10"
+        />
 
         {/* Hero Content Container precisely aligned to match reference design */}
         <div
@@ -193,8 +207,10 @@ export default function Home() {
                 className="text-xs sm:text-[13px] lg:text-[14.5px] font-bold text-[#1f4825] uppercase tracking-wide leading-[1.58] max-w-sm sm:max-w-md"
               >
                 BECOME A VOLUNTEER. JOIN OUR NATIONWIDE
-                <br className="hidden sm:inline" /> MOVEMENT TO RESTORE OUR FORESTS.
-                <br className="hidden sm:inline" /> EACH TREE MAKES A DIFFERENCE.
+                <br className="hidden sm:inline" /> MOVEMENT TO RESTORE OUR
+                FORESTS.
+                <br className="hidden sm:inline" /> EACH TREE MAKES A
+                DIFFERENCE.
               </p>
 
               <div>
@@ -217,11 +233,11 @@ export default function Home() {
       {/* Future Generations Action Pillars with GSAP ScrollTrigger */}
       <FutureGenerationsSection />
 
-      {/* Tunisia Al-Khadra National Rallying Call Section */}
-      <TunisiaAlKhadraSection />
-
       {/* Interactive Clickable 24-Governorate Tunisia Map Section */}
       <InteractiveTunisiaMapSection />
+
+      {/* Tunisia Al-Khadra National Rallying Call Section */}
+      <TunisiaAlKhadraSection />
 
       {/* Story & Ecosystem Section with GSAP ScrollTrigger & Scrubbed Lift */}
       <StorySection />

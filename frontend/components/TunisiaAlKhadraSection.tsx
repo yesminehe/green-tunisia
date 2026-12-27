@@ -21,6 +21,36 @@ export default function TunisiaAlKhadraSection() {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
+      // 0. Full-Width Organic Canopy Clip-Path Reveal (Opening & Ending on Scroll)
+      if (sectionRef.current) {
+        gsap.fromTo(
+          sectionRef.current,
+          { clipPath: "inset(8% 5% 8% 5% round 48px)" },
+          {
+            clipPath: "inset(0% 0% 0% 0% round 0px)",
+            ease: "none",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top 95%",
+              end: "top 30%",
+              scrub: 0.8,
+            },
+          }
+        );
+
+        gsap.to(sectionRef.current, {
+          clipPath: "inset(8% 5% 8% 5% round 48px)",
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "bottom 75%",
+            end: "bottom 15%",
+            scrub: 0.8,
+          },
+          immediateRender: false,
+        });
+      }
+
       // 1. Arabic Calligraphy & Sub-header Reveal
       if (arabicRef.current) {
         gsap.from(arabicRef.current, {
@@ -100,11 +130,11 @@ export default function TunisiaAlKhadraSection() {
     <section
       ref={sectionRef}
       id="stand-for-tunisia"
-      className="relative w-full bg-transparent text-white py-14 sm:py-20 lg:py-24 px-4 sm:px-8 lg:px-12 overflow-hidden"
+      className="relative w-full bg-gradient-to-br from-[#091d0f] via-[#0d2714] to-[#07170c] text-white py-20 sm:py-24 lg:py-28 px-4 sm:px-8 lg:px-12 overflow-hidden will-change-[clip-path]"
     >
       <div className="relative z-10 max-w-[1440px] mx-auto">
-        {/* Floating Curved Sanctuary Card */}
-        <div className="relative rounded-[36px] sm:rounded-[44px] lg:rounded-[52px] bg-gradient-to-br from-[#091d0f] via-[#0d2714] to-[#07170c] py-16 sm:py-20 lg:py-24 px-6 sm:px-12 lg:px-16 shadow-2xl shadow-emerald-950/25 border border-emerald-500/20 overflow-hidden">
+        {/* Full-Width Sanctuary Content */}
+        <div className="relative py-4 sm:py-6 px-2 sm:px-6 lg:px-8">
           {/* Atmospheric Dark Green Glow Orbs */}
           <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-emerald-600/15 rounded-full blur-[140px] pointer-events-none" />
           <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-teal-500/15 rounded-full blur-[140px] pointer-events-none" />

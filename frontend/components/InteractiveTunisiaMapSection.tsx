@@ -1,25 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import Link from "next/link";
-import {
-  Sprout,
-  Users,
-  Building2,
-  TreePine,
-  ShieldCheck,
-  Wind,
-  MapPin,
-  ArrowRight,
-  HeartHandshake,
-  CheckCircle2,
-  Sparkles,
-} from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import tunisiaMapData from "./tunisiaMapData.json";
+import {
+    Building2,
+    MapPin,
+    Pause,
+    Play,
+    ShieldCheck,
+    Sprout,
+    TreePine,
+    Users,
+    Wind,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import mapData from "./tunisiaMapData.json";
 
-interface GovernorateData {
+interface Governorate {
   id: string;
   name: string;
   arabic: string;
@@ -34,416 +31,638 @@ interface GovernorateData {
   d: string;
 }
 
+const GOVERNORATES: Governorate[] = mapData.paths as Governorate[];
+
 export default function InteractiveTunisiaMapSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const mapWrapperRef = useRef<HTMLDivElement>(null);
-  const detailsCardRef = useRef<HTMLDivElement>(null);
+  const mapWrapRef = useRef<HTMLDivElement>(null);
+  const leftPanelRef = useRef<HTMLDivElement>(null);
+  const rightPanelRef = useRef<HTMLDivElement>(null);
+  const fallingLeavesRef = useRef<HTMLDivElement>(null);
+  const displacementRef = useRef<SVGFEDisplacementMapElement>(null);
 
-  // Default selected: Jendouba (historic green forest hub of Ain Draham)
-  const [selectedId, setSelectedId] = useState<string>("TN.JE");
-  const [hoveredGov, setHoveredGov] = useState<GovernorateData | null>(null);
-  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true);
+  const [selectedGov, setSelectedGov] = useState<Governorate>(
+    GOVERNORATES.find((g) => g.name === "Jendouba") || GOVERNORATES[0],
+  );
+  const [hoveredGov, setHoveredGov] = useState<Governorate | null>(null);
+  const [isAutoTour, setIsAutoTour] = useState(true);
 
-  const governorates: GovernorateData[] = tunisiaMapData.paths as GovernorateData[];
-  const selectedGov = governorates.find((g) => g.id === selectedId) || governorates[0];
+  // Auto-tour cycle
+  useEffect(() => {
+    if (!isAutoTour) return;
+    const interval = setInterval(() => {
+      setSelectedGov((prev) => {
+        const idx = GOVERNORATES.findIndex((g) => g.id === prev.id);
+        return GOVERNORATES[(idx + 1) % GOVERNORATES.length];
+      });
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [isAutoTour]);
 
-  // Total summary statistics across Tunisia
-  const totalTrees = governorates.reduce((acc, g) => acc + g.trees, 0);
-  const totalVolunteers = governorates.reduce((acc, g) => acc + g.volunteers, 0);
-  const totalDonors = governorates.reduce((acc, g) => acc + g.donors, 0);
-
-  // GSAP on Scroll Reveal
+  // Scroll-triggered GSAP choreography
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      // 1. Header Reveal
-      if (headerRef.current) {
+      // 1. GSAP ScrollTrigger clip-path reveal on the section
+      if (sectionRef.current) {
         gsap.fromTo(
-          headerRef.current.children,
-          { y: 35, opacity: 0 },
+          sectionRef.current,
+          { clipPath: "inset(6% 6% 6% 6% round 40px)" },
           {
-            y: 0,
-            opacity: 1,
-            duration: 0.9,
-            stagger: 0.15,
-            ease: "power3.out",
+            clipPath: "inset(0% 0% 0% 0% round 0px)",
+            ease: "none",
             scrollTrigger: {
-              trigger: headerRef.current,
-              start: "top 82%",
-              toggleActions: "play reverse play reverse",
+              trigger: sectionRef.current,
+              start: "top 95%",
+              end: "top 35%",
+              scrub: 0.8,
             },
-          }
+          },
         );
       }
 
-      // 2. Map & Details Card Reveal
-      if (mapWrapperRef.current && detailsCardRef.current) {
+      // 2. GSAP cinematic header reveal
+      if (headerRef.current) {
         gsap.fromTo(
-          [mapWrapperRef.current, detailsCardRef.current],
-          { y: 60, opacity: 0 },
+          headerRef.current,
+          { y: 40, opacity: 0, scale: 0.96 },
           {
             y: 0,
             opacity: 1,
-            duration: 1,
-            stagger: 0.2,
+            scale: 1,
+            duration: 0.9,
             ease: "power3.out",
             scrollTrigger: {
-              trigger: mapWrapperRef.current,
-              start: "top 78%",
+              trigger: headerRef.current,
+              start: "top 85%",
               toggleActions: "play reverse play reverse",
             },
-          }
+          },
         );
+      }
+
+      // 3. GSAP horizontal wipe scroll transitions on flanking panels
+      if (leftPanelRef.current) {
+        gsap.fromTo(
+          leftPanelRef.current,
+          { clipPath: "inset(0% 100% 0% 0%)", x: -30, opacity: 0 },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            x: 0,
+            opacity: 1,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top 75%",
+              end: "top 25%",
+              scrub: 0.8,
+            },
+          },
+        );
+      }
+
+      if (rightPanelRef.current) {
+        gsap.fromTo(
+          rightPanelRef.current,
+          { clipPath: "inset(0% 0% 0% 100%)", x: 30, opacity: 0 },
+          {
+            clipPath: "inset(0% 0% 0% 0%)",
+            x: 0,
+            opacity: 1,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: "top 75%",
+              end: "top 25%",
+              scrub: 0.8,
+            },
+          },
+        );
+      }
+
+      // 4. Centered map scale & float reveal
+      if (mapWrapRef.current) {
+        gsap.fromTo(
+          mapWrapRef.current,
+          { scale: 0.88, opacity: 0 },
+          {
+            scale: 1,
+            opacity: 1,
+            duration: 1,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: mapWrapRef.current,
+              start: "top 82%",
+              toggleActions: "play reverse play reverse",
+            },
+          },
+        );
+      }
+
+      // 5. Falling Leaves on Section Opening
+      if (fallingLeavesRef.current) {
+        const leaves =
+          fallingLeavesRef.current.querySelectorAll(".falling-leaf");
+        leaves.forEach((leaf, i) => {
+          const driftX = (i % 2 === 0 ? 1 : -1) * (35 + (i % 4) * 18);
+          const rot = (i % 2 === 0 ? 1 : -1) * (140 + i * 25);
+          gsap.fromTo(
+            leaf,
+            { y: -80, x: 0, rotation: 0, opacity: 0 },
+            {
+              y: 520 + (i % 3) * 90,
+              x: driftX,
+              rotation: rot,
+              opacity: 0.85,
+              duration: 2.6 + (i % 4) * 0.45,
+              delay: i * 0.12,
+              ease: "power1.inOut",
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: "top 80%",
+                toggleActions: "play none none reset",
+              },
+              onComplete: () => {
+                gsap.to(leaf, { opacity: 0, duration: 0.6 });
+              },
+            },
+          );
+        });
       }
     }, sectionRef);
 
     return () => ctx.revert();
   }, []);
 
-  // GSAP Smooth Transition every time the selected city changes
+  // GSAP Water-Ripple Displacement + Panel Transition on Governorate Switch
   useEffect(() => {
-    if (detailsCardRef.current) {
+    if (leftPanelRef.current && rightPanelRef.current) {
       gsap.fromTo(
-        detailsCardRef.current.querySelectorAll(".anim-switch"),
-        { y: 18, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.45, stagger: 0.05, ease: "power2.out" }
+        [leftPanelRef.current, rightPanelRef.current],
+        { y: 12, opacity: 0.65 },
+        { y: 0, opacity: 1, duration: 0.45, stagger: 0.06, ease: "power2.out" },
       );
     }
-  }, [selectedId]);
 
-  // Optional Gentle Auto-tour (pauses when user interacts)
-  useEffect(() => {
-    if (!isAutoPlaying) return;
-    const keyGovs = ["TN.JE", "TN.BZ", "TN.TU", "TN.KS", "TN.SF", "TN.TO"];
-    const interval = setInterval(() => {
-      setSelectedId((prev) => {
-        const idx = keyGovs.indexOf(prev);
-        const nextIdx = (idx + 1) % keyGovs.length;
-        return keyGovs[nextIdx];
-      });
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [isAutoPlaying]);
+    if (displacementRef.current) {
+      gsap.fromTo(
+        displacementRef.current,
+        { attr: { scale: 12 } },
+        { attr: { scale: 0 }, duration: 0.7, ease: "power3.out" },
+      );
+    }
+  }, [selectedGov.id]);
 
-  const handleSelect = (id: string) => {
-    setIsAutoPlaying(false);
-    setSelectedId(id);
+  const handleSelectGov = (gov: Governorate) => {
+    setIsAutoTour(false);
+    setSelectedGov(gov);
   };
 
   return (
     <section
       ref={sectionRef}
-      id="reforestation-map"
-      className="relative w-full bg-transparent text-[#122815] py-24 sm:py-28 lg:py-36 px-6 sm:px-12 lg:px-16 overflow-hidden"
+      id="tunisia-map"
+      className="relative w-full bg-transparent py-20 sm:py-28 px-4 sm:px-8 lg:px-14 overflow-hidden"
     >
-      {/* Ambient background glows */}
-      <div className="absolute top-1/4 -right-40 w-[600px] h-[600px] bg-emerald-200/25 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-10 -left-40 w-[600px] h-[600px] bg-teal-100/30 rounded-full blur-[140px] pointer-events-none" />
+      {/* Falling Botanical Leaves Overlay on Section Opening */}
+      <div
+        ref={fallingLeavesRef}
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none overflow-hidden z-20"
+      >
+        {[
+          { left: "4%", color: "#15803d", size: 22 },
+          { left: "8%", color: "#65a30d", size: 18 },
+          { left: "12%", color: "#059669", size: 26 },
+          { left: "16%", color: "#16a34a", size: 16 },
+          { left: "21%", color: "#84cc16", size: 21 },
+          { left: "25%", color: "#0d9488", size: 24 },
+          { left: "29%", color: "#15803d", size: 17 },
+          { left: "34%", color: "#65a30d", size: 23 },
+          { left: "38%", color: "#16a34a", size: 19 },
+          { left: "43%", color: "#059669", size: 25 },
+          { left: "47%", color: "#84cc16", size: 20 },
+          { left: "51%", color: "#15803d", size: 18 },
+          { left: "55%", color: "#0d9488", size: 23 },
+          { left: "59%", color: "#65a30d", size: 21 },
+          { left: "64%", color: "#16a34a", size: 26 },
+          { left: "68%", color: "#059669", size: 17 },
+          { left: "73%", color: "#84cc16", size: 22 },
+          { left: "77%", color: "#15803d", size: 25 },
+          { left: "81%", color: "#0d9488", size: 19 },
+          { left: "85%", color: "#65a30d", size: 23 },
+          { left: "89%", color: "#059669", size: 18 },
+          { left: "92%", color: "#16a34a", size: 21 },
+          { left: "95%", color: "#84cc16", size: 16 },
+          { left: "98%", color: "#15803d", size: 20 },
+        ].map((item, idx) => (
+          <svg
+            key={idx}
+            className="falling-leaf absolute -top-10 opacity-0"
+            style={{ left: item.left, width: item.size, height: item.size }}
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22L6.66 19.7C7.14 19.87 7.64 20 8 20C19 20 22 3 22 3C21 5 14 5.25 9 6.25C4 7.25 2 11.5 2 13.5C2 15.5 3.75 17.25 3.75 17.25C7 8 17 8 17 8Z"
+              fill={item.color}
+              fillOpacity="0.75"
+            />
+          </svg>
+        ))}
+      </div>
 
-      <div className="relative z-10 max-w-[1440px] mx-auto">
-        {/* Section Header */}
-        <div ref={headerRef} className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#ebf4eb] border border-emerald-900/10 text-[#3e663a] text-xs font-bold tracking-wider uppercase mb-5 shadow-2xs">
-            <MapPin className="w-3.5 h-3.5 text-[#3e663a]" />
-            <span>INTERACTIVE NATIONAL MAP</span>
+      {/* Hidden SVG Water-Ripple Displacement Filter */}
+      <svg className="hidden" aria-hidden="true">
+        <defs>
+          <filter id="map-water-ripple">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.02 0.03"
+              numOctaves="2"
+              result="noise"
+            />
+            <feDisplacementMap
+              ref={displacementRef}
+              in="SourceGraphic"
+              in2="noise"
+              scale="0"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
+      <div className="max-w-[1440px] mx-auto">
+        {/* Centered Header */}
+        <div
+          ref={headerRef}
+          className="text-center max-w-3xl mx-auto mb-12 sm:mb-16"
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-900/10 border border-emerald-800/15 text-emerald-900 text-xs font-mono font-bold tracking-widest uppercase mb-4">
+            <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+            <span>LIVE NATIONAL TELEMETRY • 24 GOVERNORATES</span>
           </div>
-
-          <h2 className="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-[#112415] tracking-tight leading-[1.12]">
+          <h2 className="text-3xl sm:text-4xl lg:text-[50px] font-black text-[#112918] tracking-tight leading-[1.1]">
             Explore Reforestation Across{" "}
-            <span className="text-[#3d683a] font-serif italic font-normal">
+            <span className="font-serif italic font-normal text-emerald-700">
               Every Governorate.
             </span>
           </h2>
-
-          <p className="text-gray-600 sm:text-[15px] leading-relaxed mt-4 max-w-2xl mx-auto font-normal">
-            Click on any region on the map to see real-time tree plantation numbers,
-            active community volunteers, and sponsoring corporate partners.
+          <p className="text-[#45664e] text-sm sm:text-base mt-3 max-w-2xl mx-auto">
+            Click any governorate on the map to inspect planted trees, active
+            volunteers, native species, and corporate sponsors.
           </p>
-
-          {/* National Totals Bar */}
-          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 mt-8 pt-6 border-t border-emerald-900/10 text-xs sm:text-sm">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
-              <span className="text-gray-500">Total Planted:</span>
-              <strong className="text-emerald-900 font-extrabold">
-                {totalTrees.toLocaleString()} Trees
-              </strong>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-teal-500" />
-              <span className="text-gray-500">Active Volunteers:</span>
-              <strong className="text-emerald-900 font-extrabold">
-                {totalVolunteers.toLocaleString()} Citizens
-              </strong>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#3d683a]" />
-              <span className="text-gray-500">Partner Sponsors:</span>
-              <strong className="text-emerald-900 font-extrabold">
-                {totalDonors} Entities
-              </strong>
-            </div>
-          </div>
         </div>
 
-        {/* Main Grid: Interactive SVG Map (Left) + Detailed City Impact Card (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Interactive Tunisia SVG Map Container */}
+        {/* 3-Column Layout: Left Details — Centered Map (No Background) — Right Details */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+          {/* LEFT FLANKING DETAILS (Botanical Leaf Cards) */}
           <div
-            ref={mapWrapperRef}
-            className="lg:col-span-5 flex flex-col items-center justify-center bg-white/80 backdrop-blur-md rounded-[32px] p-6 sm:p-8 border border-emerald-900/10 shadow-xl shadow-emerald-950/5 relative"
+            ref={leftPanelRef}
+            className="lg:col-span-4 space-y-6 order-2 lg:order-1"
           >
-            {/* Map Top Helper Bar */}
-            <div className="w-full flex items-center justify-between mb-4 pb-3 border-b border-gray-100 text-xs">
-              <div className="flex items-center gap-1.5 text-gray-500">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span className="font-semibold text-gray-700">Click any governorate</span>
+            {/* Leaf Card 1: Governorate Identity & Project */}
+            <div className="relative p-7 sm:p-8 rounded-tl-[72px] rounded-br-[72px] rounded-tr-[8px] rounded-bl-[8px] bg-gradient-to-br from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md hover:shadow-lg transition-all overflow-hidden">
+              <svg
+                className="absolute inset-0 w-full h-full opacity-[0.08] pointer-events-none text-emerald-700"
+                viewBox="0 0 200 120"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M10,110 Q100,60 190,10"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  fill="none"
+                />
+                <path
+                  d="M55,85 Q75,55 105,48 M95,62 Q115,35 145,28 M75,74 Q95,95 125,88"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  fill="none"
+                />
+              </svg>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                    {selectedGov.region}
+                  </span>
+                  <span
+                    dir="rtl"
+                    className="text-lg font-bold text-emerald-800"
+                  >
+                    {selectedGov.arabic}
+                  </span>
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-[#112918] tracking-tight">
+                  {selectedGov.name}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#4a6953] mt-1.5 font-medium">
+                  {selectedGov.project}
+                </p>
+              </div>
+            </div>
+
+            {/* Leaf Card 2: Trees Planted & CO2 Offset */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="relative p-5 sm:p-6 rounded-tl-[52px] rounded-br-[52px] rounded-tr-[6px] rounded-bl-[6px] bg-gradient-to-br from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+                <svg
+                  className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none text-emerald-700"
+                  viewBox="0 0 120 100"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M5,95 Q60,50 115,5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                </svg>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-1.5 text-emerald-700 text-[11px] font-mono font-bold uppercase">
+                    <TreePine className="w-3.5 h-3.5" />
+                    <span>Trees</span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-[#112918] font-mono mt-1.5">
+                    {selectedGov.trees.toLocaleString()}
+                  </div>
+                  <p className="text-[11px] text-[#5b7863] mt-0.5">
+                    Planted &amp; tracked
+                  </p>
+                </div>
               </div>
 
-              {isAutoPlaying && (
-                <button
-                  type="button"
-                  onClick={() => setIsAutoPlaying(false)}
-                  className="text-[11px] font-medium text-emerald-800 hover:text-emerald-950 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60 transition-colors"
+              <div className="relative p-5 sm:p-6 rounded-tl-[52px] rounded-br-[52px] rounded-tr-[6px] rounded-bl-[6px] bg-gradient-to-br from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+                <svg
+                  className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none text-teal-700"
+                  viewBox="0 0 120 100"
+                  preserveAspectRatio="none"
                 >
-                  Auto-touring • Pause
-                </button>
-              )}
-            </div>
-
-            {/* The SVG Tunisia Map */}
-            <div className="relative w-full max-w-[340px] h-[520px] sm:h-[580px] flex items-center justify-center">
-              <svg
-                viewBox="0 0 330 700"
-                className="w-full h-full drop-shadow-md select-none transition-all duration-300"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                {governorates.map((gov) => {
-                  const isSelected = gov.id === selectedId;
-                  const isHovered = hoveredGov?.id === gov.id;
-
-                  return (
-                    <path
-                      key={gov.id}
-                      id={gov.id}
-                      d={gov.d}
-                      onMouseEnter={() => setHoveredGov(gov)}
-                      onMouseLeave={() => setHoveredGov(null)}
-                      onClick={() => handleSelect(gov.id)}
-                      className={`cursor-pointer transition-all duration-300 stroke-[0.8] ${
-                        isSelected
-                          ? "fill-[#357a3e] stroke-[#d7ee6b] stroke-[2] filter drop-shadow-[0_0_8px_rgba(53,122,62,0.6)]"
-                          : isHovered
-                          ? "fill-[#4c8f56] stroke-white stroke-[1.2]"
-                          : "fill-[#1e3b25] stroke-[#3a6845] hover:fill-[#2d5c36]"
-                      }`}
-                    >
-                      <title>{`${gov.name} (${gov.arabic}) - ${gov.trees.toLocaleString()} trees`}</title>
-                    </path>
-                  );
-                })}
-              </svg>
-
-              {/* Hover Floating Tooltip */}
-              {hoveredGov && (
-                <div className="absolute top-4 left-4 bg-gray-900/90 backdrop-blur-md text-white text-xs px-3.5 py-2 rounded-xl shadow-lg border border-white/10 pointer-events-none transition-all duration-150 z-20">
-                  <div className="font-bold flex items-center gap-1.5">
-                    <span>{hoveredGov.name}</span>
-                    <span className="text-emerald-400 font-sans">{hoveredGov.arabic}</span>
+                  <path
+                    d="M5,95 Q60,50 115,5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                </svg>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-1.5 text-teal-700 text-[11px] font-mono font-bold uppercase">
+                    <Wind className="w-3.5 h-3.5" />
+                    <span>CO₂ Offset</span>
                   </div>
-                  <div className="text-emerald-300 text-[11px] mt-0.5">
-                    🌱 {hoveredGov.trees.toLocaleString()} trees planted
+                  <div className="text-2xl sm:text-3xl font-black text-[#112918] font-mono mt-1.5">
+                    {selectedGov.co2}
                   </div>
+                  <p className="text-[11px] text-[#5b7863] mt-0.5">
+                    Annual capture
+                  </p>
                 </div>
-              )}
+              </div>
             </div>
 
-            {/* Quick Governorate Selector Pills for Mobile/Desktop */}
-            <div className="w-full mt-4 pt-4 border-t border-gray-100 flex items-center justify-between gap-2 overflow-x-auto pb-1 text-xs">
-              <span className="text-[11px] font-bold text-gray-400 uppercase shrink-0">
-                Key Regions:
-              </span>
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {["TN.JE", "TN.BZ", "TN.TU", "TN.KS", "TN.SF", "TN.TO"].map((id) => {
-                  const g = governorates.find((item) => item.id === id);
-                  if (!g) return null;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => handleSelect(id)}
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                        selectedId === id
-                          ? "bg-[#3d683a] text-white shadow-xs"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                    >
-                      {g.name}
-                    </button>
-                  );
-                })}
+            {/* Leaf Card 3: Native Species */}
+            <div className="relative p-6 sm:p-7 rounded-tl-[64px] rounded-br-[64px] rounded-tr-[8px] rounded-bl-[8px] bg-gradient-to-br from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+              <svg
+                className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none text-emerald-700"
+                viewBox="0 0 200 100"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M10,90 Q100,50 190,10"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  fill="none"
+                />
+              </svg>
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-emerald-800 mb-2">
+                  <Sprout className="w-4 h-4 text-emerald-600" />
+                  <span>Native Species</span>
+                </div>
+                <p className="text-sm font-semibold text-[#112918] leading-relaxed">
+                  {selectedGov.species}
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Detailed Interactive City Impact Card */}
+          {/* CENTER: PURE TRANSPARENT SVG MAP (NO BACKGROUND BOX) */}
           <div
-            ref={detailsCardRef}
-            className="lg:col-span-7 bg-white rounded-[32px] p-8 sm:p-10 border border-emerald-900/10 shadow-2xl shadow-emerald-950/5 flex flex-col justify-between min-h-[580px] relative overflow-hidden"
+            ref={mapWrapRef}
+            className="lg:col-span-4 flex flex-col items-center justify-center relative order-1 lg:order-2 py-2"
           >
-            {/* Top Region Title with Arabic Emblem */}
-            <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <span className="anim-switch inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[11px] font-bold text-emerald-800 tracking-wider uppercase mb-2 border border-emerald-200/60">
-                    <TreePine className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>{selectedGov.region}</span>
-                  </span>
-
-                  <h3 className="anim-switch text-3xl sm:text-4xl font-black text-gray-900 tracking-tight flex items-baseline gap-3">
-                    <span>{selectedGov.name}</span>
-                    <span
-                      dir="rtl"
-                      lang="ar"
-                      className="text-2xl sm:text-3xl text-emerald-700 font-serif font-bold"
-                    >
-                      {selectedGov.arabic}
-                    </span>
-                  </h3>
-                </div>
-
-                {/* Status Indicator */}
-                <div className="anim-switch flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-800 text-xs font-semibold border border-emerald-500/20">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Active Reforestation Zone</span>
-                </div>
-              </div>
-
-              {/* Active Project Title */}
-              <p className="anim-switch text-gray-600 text-xs sm:text-sm mt-3 font-medium flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Current Project: <strong className="text-gray-900">{selectedGov.project}</strong></span>
-              </p>
-
-              {/* Key 4 Metrics Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
-                <div className="anim-switch p-4 rounded-2xl bg-[#f7faf7] border border-emerald-900/5">
-                  <div className="flex items-center gap-1.5 text-emerald-800 text-xs font-semibold mb-1">
-                    <Sprout className="w-4 h-4 text-emerald-600" />
-                    <span>Trees Planted</span>
-                  </div>
-                  <span className="text-2xl sm:text-[26px] font-black text-gray-900">
-                    {selectedGov.trees.toLocaleString()}
-                  </span>
-                  <p className="text-[10px] text-gray-400 mt-0.5">verified saplings</p>
-                </div>
-
-                <div className="anim-switch p-4 rounded-2xl bg-[#f7faf7] border border-emerald-900/5">
-                  <div className="flex items-center gap-1.5 text-emerald-800 text-xs font-semibold mb-1">
-                    <Users className="w-4 h-4 text-emerald-600" />
-                    <span>Volunteers</span>
-                  </div>
-                  <span className="text-2xl sm:text-[26px] font-black text-gray-900">
-                    {selectedGov.volunteers.toLocaleString()}
-                  </span>
-                  <p className="text-[10px] text-gray-400 mt-0.5">registered citizens</p>
-                </div>
-
-                <div className="anim-switch p-4 rounded-2xl bg-[#f7faf7] border border-emerald-900/5">
-                  <div className="flex items-center gap-1.5 text-emerald-800 text-xs font-semibold mb-1">
-                    <Wind className="w-4 h-4 text-emerald-600" />
-                    <span>CO₂ Offset</span>
-                  </div>
-                  <span className="text-2xl sm:text-[26px] font-black text-gray-900">
-                    {selectedGov.co2}
-                  </span>
-                  <p className="text-[10px] text-gray-400 mt-0.5">per year absorbed</p>
-                </div>
-
-                <div className="anim-switch p-4 rounded-2xl bg-[#f7faf7] border border-emerald-900/5">
-                  <div className="flex items-center gap-1.5 text-emerald-800 text-xs font-semibold mb-1">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                    <span>Survival Rate</span>
-                  </div>
-                  <span className="text-2xl sm:text-[26px] font-black text-emerald-700">
-                    94.2%
-                  </span>
-                  <p className="text-[10px] text-gray-400 mt-0.5">telemetry monitored</p>
-                </div>
-              </div>
-
-              {/* Indigenous Species Breakdown */}
-              <div className="anim-switch mt-6 p-4 rounded-2xl bg-[#fbfdfb] border border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="text-xs">
-                  <span className="text-gray-400 font-semibold uppercase text-[10px] tracking-wider block">
-                    Indigenous Species Planted
-                  </span>
-                  <span className="text-gray-800 font-bold text-sm">
-                    {selectedGov.species}
-                  </span>
-                </div>
-                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/50">
-                  Resilient to Mediterranean Drought
+            {/* Hover Tooltip */}
+            {hoveredGov && (
+              <div className="absolute top-2 z-20 px-3.5 py-1.5 rounded-full bg-[#112918] text-white text-xs font-bold shadow-lg pointer-events-none flex items-center gap-2">
+                <span>{hoveredGov.name}</span>
+                <span className="text-[#d7ee6b] font-mono">
+                  {hoveredGov.trees.toLocaleString()} trees
                 </span>
               </div>
+            )}
 
-              {/* Corporate Donors & Partners Section */}
-              <div className="anim-switch mt-6 pt-5 border-t border-gray-100">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#3d683a]" />
-                    <span className="text-xs font-bold text-gray-900 uppercase tracking-wide">
-                      Corporate Donors & Sponsoring Partners
-                    </span>
+            <svg
+              viewBox={mapData.viewBox}
+              className="w-full max-w-[290px] sm:max-w-[320px] lg:max-w-[340px] h-auto drop-shadow-[0_18px_35px_rgba(16,85,42,0.18)]"
+              style={{ filter: "url(#map-water-ripple)" }}
+              role="img"
+              aria-label="Interactive Map of Tunisia Governorates"
+            >
+              {GOVERNORATES.map((gov) => {
+                const isSelected = gov.id === selectedGov.id;
+                const isHovered = hoveredGov?.id === gov.id;
+                return (
+                  <path
+                    key={gov.id}
+                    d={gov.d}
+                    onClick={() => handleSelectGov(gov)}
+                    onMouseEnter={() => setHoveredGov(gov)}
+                    onMouseLeave={() => setHoveredGov(null)}
+                    className="cursor-pointer transition-all duration-300"
+                    fill={
+                      isSelected
+                        ? "#173a21"
+                        : isHovered
+                          ? "#2d6a3e"
+                          : gov.trees > 45000
+                            ? "#589c68"
+                            : gov.trees > 30000
+                              ? "#7ab887"
+                              : "#a5d3ae"
+                    }
+                    stroke="#f4faf4"
+                    strokeWidth={isSelected ? "1.6" : "0.9"}
+                    strokeLinejoin="round"
+                  />
+                );
+              })}
+            </svg>
+
+            {/* Auto-Tour Toggle Pill */}
+            <button
+              type="button"
+              onClick={() => setIsAutoTour((prev) => !prev)}
+              className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 hover:bg-white border border-emerald-900/15 text-xs font-semibold text-[#173a21] shadow-xs transition-all cursor-pointer"
+            >
+              {isAutoTour ? (
+                <Pause className="w-3.5 h-3.5 text-emerald-700" />
+              ) : (
+                <Play className="w-3.5 h-3.5 text-emerald-700" />
+              )}
+              <span>
+                {isAutoTour ? "Auto-touring • Pause" : "Resume Auto-tour"}
+              </span>
+            </button>
+          </div>
+
+          {/* RIGHT FLANKING DETAILS (Botanical Leaf Cards) */}
+          <div ref={rightPanelRef} className="lg:col-span-4 space-y-6 order-3">
+            {/* Leaf Card 4: Volunteers & Donors */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="relative p-5 sm:p-6 rounded-tr-[52px] rounded-bl-[52px] rounded-tl-[6px] rounded-br-[6px] bg-gradient-to-bl from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+                <svg
+                  className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none text-emerald-700"
+                  viewBox="0 0 120 100"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M115,95 Q60,50 5,5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                </svg>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-1.5 text-emerald-700 text-[11px] font-mono font-bold uppercase">
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Volunteers</span>
                   </div>
-                  <span className="text-[11px] text-gray-400">
-                    {selectedGov.donors} partner entities
-                  </span>
+                  <div className="text-2xl sm:text-3xl font-black text-[#112918] font-mono mt-1.5">
+                    {selectedGov.volunteers.toLocaleString()}
+                  </div>
+                  <p className="text-[11px] text-[#5b7863] mt-0.5">
+                    Active on ground
+                  </p>
                 </div>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {selectedGov.companies.map((company, index) => (
-                    <div
-                      key={index}
-                      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gray-50 border border-gray-200/70 text-xs font-semibold text-gray-800 shadow-2xs hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                      <span>{company}</span>
-                    </div>
-                  ))}
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-900/5 text-xs font-bold text-emerald-800">
-                    <HeartHandshake className="w-3.5 h-3.5" />
-                    <span>+ {selectedGov.donors - selectedGov.companies.length} more contributors</span>
+              <div className="relative p-5 sm:p-6 rounded-tr-[52px] rounded-bl-[52px] rounded-tl-[6px] rounded-br-[6px] bg-gradient-to-bl from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+                <svg
+                  className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none text-amber-700"
+                  viewBox="0 0 120 100"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M115,95 Q60,50 5,5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                </svg>
+                <div className="relative z-10">
+                  <div className="flex items-center gap-1.5 text-amber-700 text-[11px] font-mono font-bold uppercase">
+                    <Building2 className="w-3.5 h-3.5" />
+                    <span>Donors</span>
                   </div>
+                  <div className="text-2xl sm:text-3xl font-black text-[#112918] font-mono mt-1.5">
+                    {selectedGov.donors}
+                  </div>
+                  <p className="text-[11px] text-[#5b7863] mt-0.5">
+                    Partner sponsors
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Actions Row */}
-            <div className="anim-switch mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-xs text-gray-500">
-                Want to support <strong className="text-gray-900">{selectedGov.name}</strong>? Volunteer in person or sponsor saplings online.
-              </p>
+            {/* Leaf Card 5: Supporting Organizations */}
+            <div className="relative p-6 sm:p-7 rounded-tr-[64px] rounded-bl-[64px] rounded-tl-[8px] rounded-br-[8px] bg-gradient-to-bl from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+              <svg
+                className="absolute inset-0 w-full h-full opacity-[0.08] pointer-events-none text-emerald-700"
+                viewBox="0 0 200 120"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M190,110 Q100,60 10,10"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  fill="none"
+                />
+                <path
+                  d="M145,85 Q125,55 95,48 M105,62 Q85,35 55,28"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  fill="none"
+                />
+              </svg>
+              <div className="relative z-10">
+                <div className="flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-emerald-800 mb-3">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>Supporting Organizations</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {selectedGov.companies.map((company) => (
+                    <span
+                      key={company}
+                      className="px-3 py-1 rounded-full bg-[#edf6ed] border border-emerald-900/10 text-xs font-semibold text-[#173a21]"
+                    >
+                      {company}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <Link
-                  href="/membre/dashboard"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#3d683a] hover:bg-[#2e522b] text-white text-xs font-bold tracking-wide shadow-md shadow-emerald-950/15 hover:shadow-lg transition-all duration-200"
-                >
-                  <span>Volunteer in {selectedGov.name}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-
-                <Link
-                  href="/arbres"
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3 rounded-full bg-white hover:bg-gray-50 text-gray-800 text-xs font-bold tracking-wide border border-gray-200/90 shadow-2xs transition-all"
-                >
-                  Sponsor Trees
-                </Link>
+            {/* Leaf Card 6: Quick Governorate Selector Pills */}
+            <div className="relative p-6 sm:p-7 rounded-tr-[64px] rounded-bl-[64px] rounded-tl-[8px] rounded-br-[8px] bg-gradient-to-bl from-white/95 to-[#edf7ee]/90 backdrop-blur-md border border-emerald-600/20 shadow-md overflow-hidden">
+              <svg
+                className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none text-emerald-700"
+                viewBox="0 0 200 100"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M190,90 Q100,50 10,10"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  fill="none"
+                />
+              </svg>
+              <div className="relative z-10">
+                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#52705a] mb-3">
+                  Quick Jump
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "Jendouba",
+                    "Sfax",
+                    "Kasserine",
+                    "Béja",
+                    "Kairouan",
+                    "Nabeul",
+                    "Tozeur",
+                    "Tataouine",
+                  ].map((cityName) => {
+                    const gov = GOVERNORATES.find((g) => g.name === cityName);
+                    if (!gov) return null;
+                    const active = gov.id === selectedGov.id;
+                    return (
+                      <button
+                        key={gov.id}
+                        type="button"
+                        onClick={() => handleSelectGov(gov)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? "bg-[#173a21] text-white shadow-xs"
+                            : "bg-[#edf6ed] text-[#285034] hover:bg-emerald-100"
+                        }`}
+                      >
+                        {gov.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
